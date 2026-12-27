@@ -80,7 +80,7 @@ export function monter(stage, { reduced = false } = {}) {
   const marque = () => {
     const c = stage.querySelector('canvas'), n = stage.querySelector('.soin-note');
     c.setAttribute('aria-label', 'Pièce en 3D : sac, casquette ou paire de baskets');
-    if (n) n.textContent = 'Maquette privée, marques montrées pour l’exemple. Modèles 3D : emelyarules, vanart, studioaira (CC BY / BY-NC), retouchés.';
+    if (n) n.textContent = 'Marques montrées pour l’exemple, sans partenariat. Modèles 3D : emelyarules, vanart, studioaira (CC BY / BY-NC), retouchés.';
   };
 
   // Seul le sac est à l'écran au départ : la casquette et la basket (≈ 11 Mo) attendent que le sac soit complet et la scène visible, ou qu'on vise un onglet.
