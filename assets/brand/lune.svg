@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+ <defs>
+  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1d58e"/><stop offset=".45" stop-color="#c99a3c"/><stop offset="1" stop-color="#7d5a1e"/></linearGradient>
+  <linearGradient id="f" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6424"/><stop offset="1" stop-color="#d7b065"/></linearGradient>
+ </defs>
+ <!-- croissant du logo : ouvert à droite, pointes fines -->
+ <path fill="url(#g)" d="M44.5 6.2C40.8 4.5 36.6 3.6 32.3 3.6 16.6 3.6 3.9 16.3 3.9 32s12.7 28.4 28.4 28.4c4.3 0 8.5-1 12.2-2.7C35.2 57 22.4 47.6 19.6 34.9 16.4 20.4 27.2 7.4 44.5 6.2z"/>
+ <path fill="url(#f)" opacity=".55" d="M44.5 6.2C27.2 7.4 16.4 20.4 19.6 34.9c-2.6-12.2 6.4-24 21-27.4z"/>
+</svg>

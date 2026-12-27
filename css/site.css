@@ -1,0 +1,602 @@
+/* Moon'air — vitrine après le RDV du 07/11/2026. Système unique (remplace les 10 couches de l'ancienne version).
+   Brief et chaînes d'associations : docs/DA-RDV-07-11.md */
+
+@font-face{font-family:"Cormorant";src:url(/moon-air/fonts/CormorantGaramond-variable.woff2) format("woff2");font-weight:300 700;font-display:swap}
+@font-face{font-family:"Cormorant";src:url(/moon-air/fonts/CormorantGaramond-Italic-variable.woff2) format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
+@font-face{font-family:"Marcellus";src:url(/moon-air/fonts/Marcellus-Regular.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Cinzel";src:url(/moon-air/fonts/Cinzel-variable.woff2) format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"Plex";src:url(/moon-air/fonts/IBMPlexSans-variable.woff2) format("woff2");font-weight:300 600;font-display:swap}
+
+:root{
+ --nuit:#0d0b0a;          /* fond : noir de cuir */
+ --cuir:#16120f;          /* panneaux */
+ --cuir-2:#1e1814;
+ --or:#c9a45c;            /* laiton, pris sur le logo */
+ --or-clair:#e3c98a;
+ --or-sombre:#8a6a33;
+ --ivoire:#efe7d8;        /* texte */
+ --gris:#a99c88;          /* texte secondaire (contraste ≥ 4,5:1 sur --nuit) */
+ --ligne:#c9a45c38;
+ --titre:"Cormorant",Georgia,serif;
+ --capitale:"Marcellus","Cormorant",Georgia,serif;
+ --texte:"Plex",system-ui,sans-serif;
+ --marge:clamp(20px,5vw,72px);
+ --large:1240px;
+ --ressort:cubic-bezier(.2,.8,.2,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--nuit);color:var(--ivoire);-webkit-text-size-adjust:100%;scroll-padding-top:90px;overflow-x:clip}
+body{margin:0;font:300 17px/1.65 var(--texte);overflow-x:clip}
+img,video,canvas,svg{display:block;max-width:100%}
+a{color:inherit}
+h1,h2,h3{font-family:var(--titre);font-weight:400;line-height:1.04;margin:0;letter-spacing:-.005em;text-wrap:balance}
+h1 em,h2 em,h3 em{font-style:italic;color:var(--or-clair);font-weight:300}
+p{margin:0 0 1em}
+button{font:inherit;color:inherit}
+.skip{position:absolute;left:-999px;top:8px;z-index:100;background:var(--or);color:var(--nuit);padding:10px 16px}
+.skip:focus{left:8px}
+:focus-visible{outline:2px solid var(--or-clair);outline-offset:4px}
+.kicker{font:400 13px/1.3 var(--capitale);letter-spacing:.14em;text-transform:uppercase;color:var(--or);margin:0 0 18px}
+.petit{font-size:13px;color:var(--gris)}
+.lien{color:var(--or-clair);text-underline-offset:4px}
+
+/* Coutures sellier : la ligne pointillée dorée qui borde les panneaux de cuir */
+.couture{position:relative}
+.couture::after{content:"";position:absolute;inset:10px;border:1.5px dashed #c9a45c66;border-radius:inherit;pointer-events:none}
+
+/* ---------- Boutons ---------- */
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:999px;text-decoration:none;font:500 15px var(--texte);letter-spacing:.01em;transition:transform .35s var(--ressort),background .3s,color .3s,box-shadow .3s}
+.btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
+.btn-gold{background:linear-gradient(180deg,#e2c27c,#b88f45);color:#17120b;box-shadow:inset 0 1px 0 #fff6,0 10px 30px -12px #c9a45c99}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 #fff6,0 16px 34px -12px #c9a45ccc}
+.btn-gold:active{transform:translateY(1px) scale(.98)}
+.btn-line{border:1px solid #c9a45c88;color:var(--or-clair)}
+.btn-line:hover{background:#c9a45c18}
+
+/* ---------- Écran de chargement : le logo, dont la lune se remplit puis redevient le logo ---------- */
+.loader{display:none}
+.loader-on .loader{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:var(--nuit);overflow:hidden;transition:opacity .7s ease,visibility 0s .7s}
+.loader-on.loaded .loader{opacity:0;visibility:hidden}
+/* Tout est au cadre du logo (2358 x 1871) : le logo, les mots et la lune calculée (js/lune-logo.mjs) se superposent exactement.
+   Première et dernière image = le logo officiel. Sans JavaScript ou sans WebGL, le logo reste simplement affiché. */
+.lune-cadre{position:relative;aspect-ratio:1179/935;width:min(84vw,88svh,760px)}
+.lune-cadre>*{position:absolute;inset:0;width:100%;height:100%}
+.lune-cadre .mot,.lune-cadre canvas{opacity:0}
+
+/* ---------- En-tête ---------- */
+.top{position:fixed;inset:0 0 auto;z-index:50;display:flex;align-items:center;gap:28px;padding:14px var(--marge);transition:background .4s,padding .4s,border-color .4s;border-bottom:1px solid transparent}
+.top.scrolled{background:#0d0b0ae6;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding-block:8px;border-color:var(--ligne)}
+.top-logo{position:relative;display:block;flex:none;width:124px;height:96px;transition:width .4s var(--ressort),height .4s var(--ressort)}
+.top-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .35s,transform .4s var(--ressort)}
+.top.scrolled .top-logo{width:84px;height:66px}
+.top-nav{display:flex;gap:26px;margin-left:auto}
+.top-nav a{text-decoration:none;font-size:14.5px;color:var(--ivoire);opacity:.82;padding:8px 0;position:relative}
+.top-nav a::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:1px;background:var(--or);transform:scaleX(0);transform-origin:left;transition:transform .35s var(--ressort)}
+.top-nav a:hover{opacity:1}.top-nav a:hover::after{transform:none}
+.top-cta{min-height:46px;padding:0 20px;font-size:14px}
+.top-menu{display:none}
+.menu-mobile{position:fixed;inset:0;z-index:49;background:var(--nuit) url(/moon-air/assets/matieres/capitonne-noir.jpg) center/420px;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:100px var(--marge) 40px}
+.menu-mobile::before{content:"";position:absolute;inset:0;background:#0d0b0ad9;z-index:-1}
+.menu-mobile[hidden]{display:none}
+.menu-mobile a{font:300 clamp(34px,9vw,52px)/1.2 var(--titre);text-decoration:none;color:var(--ivoire);position:relative}
+
+/* Phase de lune (repère de progression) */
+.phase{position:fixed;right:18px;bottom:18px;z-index:40;width:44px;height:44px;border-radius:50%;background:#0d0b0acc;border:1px solid var(--ligne);display:grid;place-items:center;pointer-events:none}
+.phase svg{width:34px;height:34px}
+
+/* ---------- 1. Entrée ---------- */
+.hero{position:relative;min-height:100svh;display:grid;align-items:end;padding:150px var(--marge) clamp(36px,7vh,76px);overflow:clip;background:#080706}
+.hero-film,.hero-cadre{position:absolute;inset:0}
+.hero-cadre{transition:translate 1.8s cubic-bezier(.5,0,.1,1)}
+.hero-image,.hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero-video{opacity:0}
+.hero-film.joue .hero-video{opacity:1}
+/* Deux voiles : léger pendant la visite, plus franc une fois posé sur le panneau */
+.hero-film::before,.hero-film::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;transition:opacity 1.4s ease}
+.hero-film::before{background:linear-gradient(180deg,#080706b3,transparent 20%),linear-gradient(90deg,#080706d9,#08070699 24%,transparent 46%)}
+.hero-film::after{background:linear-gradient(90deg,#080706 11%,#080706d9 30%,transparent 50%);opacity:0}
+.hero-copy{position:relative;z-index:2;width:min(100%,clamp(400px,37vw,600px))}
+.js .hero-copy>*{opacity:0;translate:0 18px;transition:opacity .9s ease,translate 1.1s var(--ressort)}
+.js .hero.texte .hero-copy>*,.reduced .hero-copy>*{opacity:1;translate:0 0}
+.hero-copy>:nth-child(2){transition-delay:.08s}.hero-copy>:nth-child(3){transition-delay:.16s}.hero-copy>:nth-child(4){transition-delay:.22s}.hero-copy>:nth-child(n+5){transition-delay:.3s}
+.hero h1{font-size:clamp(44px,4.5vw,76px);font-weight:300}
+.hero h1 em{display:block}
+.hero-list{text-wrap:balance;font:400 14px/1.6 var(--capitale);letter-spacing:.08em;color:var(--or);margin:24px 0 18px;text-transform:uppercase}
+.hero-lead{font-size:clamp(17px,1.4vw,19px);color:#d9cfbf;max-width:34em}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin:30px 0 22px}
+.hero-proof a{text-decoration:none;color:var(--gris);font-size:14px}
+.stars{color:var(--or);letter-spacing:.1em;margin-right:6px}
+@media (min-width:861px){
+ .hero-lead{max-width:24em}
+ .hero-film.fini .hero-cadre{translate:11% 0}
+ .hero-film.fini::after,.reduced .hero-film::after{opacity:1}
+ .reduced .hero-cadre{translate:11% 0;transition:none}
+}
+.replay{position:absolute;right:76px;bottom:20px;z-index:2;min-height:40px;border-radius:999px;background:#0d0b0acc;border:0;color:var(--or-clair);text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding:6px 16px;font-size:13px}
+
+/* Preuves */
+.proofs{list-style:none;margin:0 auto;padding:22px var(--marge);max-width:var(--large);display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.proofs li{font-size:14px;font-weight:400;color:#2a1c0a;line-height:1.4}
+.proofs strong{display:block;font:600 23px var(--titre);color:#140d05;margin-bottom:2px}
+
+/* ---------- 2. Ce qu'on soigne (3D) ---------- */
+.soin{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(20px,4vw,60px);align-items:center;max-width:var(--large);margin:auto;padding:clamp(80px,12vw,150px) var(--marge)}
+.soin h2{font-size:clamp(38px,4.6vw,66px);margin-bottom:24px}
+.soin h2 em{display:block}
+.soin-copy>p{color:#d9cfbf;max-width:32em}
+.soin-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 14px}
+.soin-tabs button{min-height:46px;padding:0 20px;border-radius:999px;border:1px solid #c9a45c55;background:transparent;cursor:pointer;font-size:15px;transition:background .3s,color .3s,border-color .3s}
+.soin-tabs button[aria-selected=true]{background:var(--or);color:#17120b;border-color:var(--or)}
+.soin-hint{font-size:14px;color:var(--gris)}
+.soin-stage{position:relative;aspect-ratio:1/1;border-radius:50%;
+ background:radial-gradient(circle at 50% 42%,#2a2016 0,#16120f 52%,transparent 71%)}
+.soin-stage::before{content:"";position:absolute;inset:4%;border-radius:50%;border:1px solid #c9a45c2e}
+.soin-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.soin-canvas:active{cursor:grabbing}
+.soin-note{position:absolute;left:0;right:0;top:calc(100% + 10px);text-align:center;font-size:12px;color:#8f8371;margin:0}
+.eclate-legende{position:absolute;right:-34px;top:50%;translate:0 -50%;list-style:none;margin:0;padding:0;font:400 12px/2.1 var(--capitale);letter-spacing:.1em;text-transform:uppercase;color:var(--or);counter-reset:p;opacity:0;transition:opacity .5s}
+.eclate-legende li::before{counter-increment:p;content:counter(p,decimal-leading-zero) "  ";color:var(--gris)}
+.eclate-legende.on{opacity:1}
+.pastille{position:absolute;left:0;top:0;z-index:2;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:500 11px/1 var(--capitale);color:#120d08;background:radial-gradient(circle at 35% 30%,#f3dc9f,#c9a45c 55%,#8a6a2c);box-shadow:0 0 0 1px #0008,0 2px 6px #000a;pointer-events:none;opacity:0;transition:opacity .4s}
+.pastille.on{opacity:1}
+
+/* ---------- 3. Tarifs : la grille réelle sur capitonné ---------- */
+.tarifs{position:relative;padding:clamp(80px,11vw,140px) var(--marge);}
+.grille{position:relative;max-width:860px;margin:auto;padding:clamp(34px,5vw,60px) clamp(20px,5vw,64px) clamp(30px,4vw,48px);background:linear-gradient(180deg,#120f0cf2,#0d0b0af7);border:1px solid #c9a45c88;
+ box-shadow:0 0 0 6px #0d0b0a,0 0 0 7px #c9a45c55,0 50px 90px -30px #000}
+.grille::before,.grille::after{content:"";position:absolute;width:60px;height:60px;border:1px solid var(--or);pointer-events:none}
+.grille::before{left:12px;top:12px;border-right:0;border-bottom:0}
+.grille::after{right:12px;bottom:12px;border-left:0;border-top:0}
+.grille-logo{width:150px;height:auto;margin:0 auto 8px}
+.grille h2{text-align:center;font:400 clamp(28px,3.6vw,44px) var(--capitale);letter-spacing:.08em;text-transform:uppercase;color:var(--or-clair);display:flex;align-items:center;justify-content:center;gap:18px}
+.orn{flex:0 1 90px;height:12px;background:radial-gradient(circle,var(--or) 2px,transparent 2.5px) center/12px 12px no-repeat,linear-gradient(var(--or),var(--or)) center/100% 1px no-repeat}
+.grille-intro{text-align:center;color:var(--gris);font-size:15px;margin:14px auto 30px;max-width:30em}
+.grille-citation{margin:0 auto 34px;max-width:34em;text-align:center}
+.grille-citation p{font:italic 400 clamp(20px,2vw,24px)/1.35 var(--titre);color:var(--or-clair);margin:0 0 8px}
+.grille-citation cite{font:400 11px var(--capitale);letter-spacing:.14em;text-transform:uppercase;color:var(--gris);font-style:normal}
+.tarif-list{list-style:none;margin:0;padding:0}
+.tarif{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:18px;align-items:center;padding:14px 0;border-bottom:1px solid #c9a45c33}
+.tarif-ligne{display:flex;align-items:baseline;gap:14px}
+.tarif h3{font:500 clamp(19px,2vw,24px)/1.2 var(--titre);flex:1}
+.tarif h3 small{display:block;font:300 13px var(--texte);color:var(--gris);margin-top:3px}
+.prix{margin:0;font:500 clamp(24px,2.6vw,32px)/1 var(--titre);color:var(--or-clair);white-space:nowrap;font-variant-numeric:lining-nums}
+.prix small{font:300 13px var(--texte);color:var(--gris)}
+.tarif-fort .prix{color:#f3d896}
+.avap{aspect-ratio:4/3;border:1px dashed #c9a45c66;border-radius:4px;display:grid;place-items:center;text-align:center;font-size:11px;line-height:1.3;color:#8f8371;padding:6px;overflow:hidden;background:#0d0b0a}
+.avap-photo{padding:0;border-style:solid;aspect-ratio:3/2;cursor:zoom-in;transition:box-shadow .3s}
+.avap-photo:hover,.avap-photo:focus-visible{box-shadow:0 0 0 2px var(--or)}
+.avap-photo img{width:100%;height:100%;object-fit:cover}
+.grille-pied{text-align:center;margin:30px 0 0;color:#d9cfbf;font-size:15px}
+.grille-pied strong{color:var(--or-clair);font-weight:500}
+
+/* ---------- 4. Stan Smith ---------- */
+.histoire-paire{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,5vw,80px);align-items:center;max-width:var(--large);margin:auto;padding:clamp(80px,11vw,140px) var(--marge)}
+.avap-grand{aspect-ratio:4/5;font-size:14px;background:#120f0c url(/moon-air/assets/matieres/cuir-graine-noir.jpg) center/300px}
+.stan-photo{margin:0}
+.stan-zoom{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;border-radius:4px;overflow:hidden;box-shadow:0 0 0 1px #c9a45c55,0 30px 60px -20px #000}
+.stan-zoom img{width:100%;height:auto}
+.stan-photo figcaption{margin-top:12px;font-size:13px;color:var(--gris);text-align:center}
+.stan-copy h2{font-size:clamp(40px,5vw,72px);margin-bottom:24px}
+.stan-copy p{color:#d9cfbf;max-width:34em;font-size:18px}
+.signe{font:italic 400 24px var(--titre);color:var(--or-clair)!important}
+
+/* ---------- 5. Éclipse (passage) ---------- */
+.eclipse{position:relative;height:190vh}
+.eclipse .lune-cadre{position:sticky;top:calc(50vh - min(84vw,88svh,760px)*.3965);margin:auto;left:0;right:0;translate:6.5% 0}
+.eclipse .lune-cadre .mot,.eclipse .lune-cadre canvas{opacity:1}
+
+/* ---------- 6. Récit ---------- */
+.recit{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(30px,5vw,80px);max-width:var(--large);margin:auto;padding:clamp(60px,8vw,110px) var(--marge) clamp(80px,10vw,130px)}
+.recit h2{font-size:clamp(36px,4.4vw,62px);margin-bottom:30px}
+.recit h2 em{display:block}
+.recit-col p:not(.kicker){color:#d9cfbf;font-size:18px;max-width:34em}
+.recit-col p.recit-devise{font-family:var(--titre);font-style:italic;font-size:clamp(22px,2vw,28px);color:var(--or-clair);margin-top:26px}
+.recit-press{margin:0;align-self:start;rotate:1.6deg}
+.journal{position:relative;display:block;width:100%;padding:0;border:0;background:none;cursor:grab;touch-action:pan-y}
+.journal:active{cursor:grabbing}
+.journal img{width:100%;height:auto;box-shadow:0 20px 40px -14px #000}
+.journal.vivant img{opacity:0;box-shadow:none}
+.journal canvas{position:absolute;left:-46px;top:-46px;width:calc(100% + 92px);height:calc(100% + 92px);max-width:none;pointer-events:none}
+.recit-press figcaption{color:#c9bfae;font-size:14px;margin-top:26px;rotate:-1.6deg}
+.recit-press figcaption span{display:block;color:var(--or-clair)}
+.recit-quote{grid-column:1/-1;margin:20px 0 0;padding:40px 0 0;border-top:1px solid var(--ligne);text-align:center}
+.recit-quote p{font:italic 300 clamp(28px,3.6vw,50px)/1.2 var(--titre);color:var(--ivoire);max-width:22em;margin:0 auto 14px}
+.recit-quote cite{font:400 13px var(--capitale);letter-spacing:.14em;text-transform:uppercase;color:var(--or);font-style:normal}
+
+/* ---------- 7. Lieu de vie ---------- */
+.lieu{max-width:var(--large);margin:auto;padding:clamp(60px,8vw,100px) var(--marge) clamp(80px,10vw,130px)}
+.lieu h2{font-size:clamp(36px,4.4vw,62px);max-width:14em;margin-bottom:40px}
+.lieu h2 em{display:block}
+.lieu-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(64px,6vw,88px) clamp(26px,3vw,44px);align-items:center}
+.lieu-a,.lieu-b{grid-column:span 6}.lieu-c,.lieu-d,.lieu-e,.lieu-f{grid-column:span 3}
+@media (min-width:861px){.lieu-grid{width:min(94vw,1480px);margin-left:50%;translate:-50% 0}}
+
+/* Un cadre par image : de vrais cadres photographiés (scripts/matieres/pieces.py), détourés dehors et dedans.
+   --o = place exacte de l'ouverture dans la photo du cadre ; l'image glisse derrière, l'ombre du cadre tombe dessus. */
+.cadre{position:relative;margin:0;filter:drop-shadow(0 2px 2px #000a) drop-shadow(0 22px 20px #000a)}
+.cadre .vue{position:absolute;inset:var(--o);margin:-3px;overflow:hidden;background:#0d0b0a}
+.cadre .vue::after{content:"";position:absolute;inset:0;background:linear-gradient(112deg,#fff0 34%,#ffffff12 34.5% 47%,#fff0 47.5% 53%,#ffffff0b 53.5% 58%,#fff0 58.5%);box-shadow:inset 0 12px 16px -5px #000d,inset 8px 0 12px -5px #000a,inset -6px 0 10px -6px #0009,inset 0 -4px 8px -5px #0008;border-radius:inherit;pointer-events:none}
+.cadre .vue :is(img,video){display:block;width:100%;height:100%;object-fit:cover;transition:scale 1.4s var(--ressort)}
+.cadre:hover .vue>img{scale:1.04}
+.cadre-vrai{position:relative;z-index:2;display:block;width:100%;height:auto;pointer-events:none}
+/* la plaque : une vraie plaque de laiton vissée, le texte y est gravé */
+.cadre figcaption{position:absolute;z-index:4;left:50%;bottom:0;translate:-50% 52%;width:max-content;max-width:88%;margin:0;padding:5px 15px 4px;border:solid transparent;border-width:6px 15px;border-image:url(/moon-air/assets/cadres/plaque.webp) 40 92 40 92 fill/6px 18px 6px 18px stretch;font:500 13.5px/1.25 var(--capitale);letter-spacing:.07em;text-align:center;color:#231503;text-shadow:0 1px 0 #ffeebb99;filter:drop-shadow(0 2px 2px #000b)}
+/* l'enseigne : laiton vissé, trois lampes col-de-cygne allumées */
+.cadre-enseigne{--o:12% 7.8%;margin:clamp(130px,14vw,190px) 0 clamp(70px,7vw,100px)}
+.cadre-enseigne .vue::before{content:"";position:absolute;z-index:1;inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(ellipse 17% 46% at 13% 0,#ffc97a66,#0000),radial-gradient(ellipse 17% 46% at 50% 0,#ffc97a66,#0000),radial-gradient(ellipse 17% 46% at 87% 0,#ffc97a66,#0000)}
+.lampes img{position:absolute;z-index:4;left:18%;bottom:97.5%;width:clamp(50px,7vw,96px);height:auto;translate:-50% 0;filter:drop-shadow(7px 9px 6px #0009)}
+.lampes img:nth-child(2){left:50%}.lampes img:nth-child(3){left:82%}
+.lampes::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - 90px);height:200px;background:radial-gradient(ellipse 13% 50% at 18% 50%,#ffc66e5c,#0000),radial-gradient(ellipse 13% 50% at 50% 50%,#ffc66e5c,#0000),radial-gradient(ellipse 13% 50% at 82% 50%,#ffc66e5c,#0000);mix-blend-mode:screen;z-index:3}
+.cadre-capitonne{--o:20.7% 16%}
+.cadre-velours{--o:21.3% 16.8%}
+/* le coin musique : miroir doré en arche, et le disque qui dépasse ; seule l'étiquette tourne, la lumière reste en place */
+.cadre-arche{--o:8.5% 12.4%}
+.cadre-arche .vue{border-radius:999px 999px 0 0/60% 60% 0 0}
+/* le disque tourne pour de bon, comme sur la platine ; le reflet de la lampe, lui, reste en place */
+.vinyle{position:absolute;z-index:-1;right:-25%;top:38%;width:80%;aspect-ratio:1}
+.vinyle i{position:absolute;inset:0;background:url(/moon-air/assets/cadres/vinyle.webp) center/contain no-repeat;animation:tourne 1.8s linear infinite}
+.vinyle i::after{content:"";position:absolute;inset:36%;background:#2a1a06;-webkit-mask:url(/moon-air/assets/brand/logo-moonair-640.webp) center/72% no-repeat;mask:url(/moon-air/assets/brand/logo-moonair-640.webp) center/72% no-repeat;opacity:.85}
+.vinyle::after{content:"";position:absolute;inset:1%;border-radius:50%;background:conic-gradient(from 20deg,#fff0,#ffffff24 6%,#fff0 13%,#fff0 50%,#ffffff1c 56%,#fff0 63%);-webkit-mask:radial-gradient(circle,#0000 32%,#000 34%);mask:radial-gradient(circle,#0000 32%,#000 34%);pointer-events:none}
+@media (prefers-reduced-motion:reduce){.vinyle i{animation:none}}
+@keyframes tourne{to{rotate:1turn}}
+.cadre-balle{--o:15.3% 19.7%;rotate:-.8deg}.cadre-balle .vue{border-radius:14px}
+.cadre-inox{--o:9.8% 12%;rotate:.6deg}
+.cadre-arche figcaption{max-width:none;white-space:nowrap}
+/* l'entrée : ses propres rideaux, qu'on écarte en passant dessus */
+.cadre-rideau{aspect-ratio:1637/2033}
+.cadre-rideau .vue{inset:5% 8.5% 3.5%;margin:0}
+.pan{position:absolute;z-index:2;inset:0;width:100%;height:100%;max-width:none;transition:transform 1.1s cubic-bezier(.3,.7,.2,1);filter:drop-shadow(6px 5px 6px #000b)}
+.pan-t{clip-path:inset(0 0 96.2% 0)}.pan-g{clip-path:inset(3.6% 50% 0 0);transform-origin:6% 0}.pan-d{clip-path:inset(3.6% 0 0 50%);transform-origin:94% 0}
+.cadre-rideau:hover .pan-g{transform:scaleX(.72)}.cadre-rideau:hover .pan-d{transform:scaleX(.72)}
+
+/* ---------- 7 bis. La porte de la cabine ---------- */
+.cabine{max-width:var(--large);margin:auto;padding:clamp(90px,10vw,140px) var(--marge) clamp(290px,25vw,350px)}
+.cabine h2{font-size:clamp(38px,4.6vw,66px);margin-bottom:22px}
+.cabine h2 em{display:block}
+/* La porte : repère 1380 x 2930 (scripts/porte/relever-porte.py). Encre = tracés réels, le reste est dessiné en CSS.
+   Rien derrière elle : elle est posée sur la page. Le battant (340,480 → 1340,2930) tourne sur ses gonds, à droite. */
+.porte{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,6vw,90px);align-items:start}
+.porte-vitre{position:relative;aspect-ratio:1380/2930;container-type:inline-size;perspective:640cqw;perspective-origin:60% 44%;cursor:pointer}
+.porte-scene{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:var(--x,50%) var(--y,50%);transform:translate(var(--dx,0),var(--dy,0)) scale(var(--z,1)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s cubic-bezier(.2,.6,.2,1)}
+.porte-scene.vise,.porte-scene.quitte{transition:transform 1.1s cubic-bezier(.3,0,.1,1)}
+.porte-scene>*{position:absolute}
+.porte-cadre{left:20.6%;top:14.4%;right:-1.1%;bottom:0;border:solid #cfc7ba;border-width:1.5cqw 1.5cqw 0 1.5cqw;border-image:linear-gradient(90deg,#8f887d,#e9e3d8 8%,#b8b0a3 50%,#d8d0c3 92%,#6f695f) 1;box-shadow:inset 0 0 0 .9cqw #0d0b0a,0 0 5cqw #000a;background:#0d0b0a;clip-path:inset(-6cqw -6cqw 0);transform:translateZ(-.6cqw)}
+.porte-baie{left:24.64%;top:16.38%;width:72.46%;bottom:0;overflow:hidden;background:#0a0706;box-shadow:0 0 0 1cqw #0d0b0a;clip-path:inset(-1cqw -1cqw 0)}
+.porte-baie img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.5) saturate(.9);scale:1.12;transition:filter 1s,scale 1.4s cubic-bezier(.2,.6,.2,1)}
+.porte-baie::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#000b,transparent 16%,transparent 70%,#000c),linear-gradient(#000a,transparent 14%,transparent 74%,#0a0706 100%)}
+.porte-battant{left:24.64%;top:16.38%;width:72.46%;bottom:0;transform-style:preserve-3d;transform-origin:100% 50%;transform:rotateY(var(--ouv,0deg));transition:transform 1.25s cubic-bezier(.25,.7,.2,1)}
+.porte-panneau{position:absolute;inset:0;overflow:hidden;background:linear-gradient(90deg,#3a3633,#24211f 1.2%,#1f1c1b 50%,#181514 98%,#0c0a09),#1c1918;background-blend-mode:normal;box-shadow:inset .5cqw 0 .4cqw -.2cqw #6b6259,inset 0 .5cqw .6cqw -.3cqw #5a524a,inset 0 -22cqw 22cqw -14cqw #0009}
+.porte-tranche{position:absolute;left:0;top:0;bottom:0;width:4.2cqw;transform-origin:0 50%;transform:rotateY(90deg);background:linear-gradient(90deg,#4a443e,#2a2623 30%,#191614)}
+.porte-reflet{position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,#ffe6b41a 46%,#ffe6b40a 54%,transparent 68%);background-size:260% 100%;background-position:calc(50% + var(--lum,0)*60%) 0;mix-blend-mode:screen;transition:background-position .6s}
+.porte-encre{position:absolute;inset:0;width:100%;height:100%;--n:var(--encre,100);-webkit-mask:linear-gradient(#000 calc(var(--n)*1%),transparent calc(var(--n)*1% + 14%));mask:linear-gradient(#000 calc(var(--n)*1%),transparent calc(var(--n)*1% + 14%))}
+.porte-battant .porte-encre{--n:calc((var(--encre,100) - 16.38)/.8362)}
+.porte-encre-mur{transform:translateZ(.2cqw);transition:opacity .45s}
+/* porte ouverte : l'écriture du mur s'efface, rien ne flotte à côté du battant */
+.porte-vitre.ouverte .porte-encre-mur{opacity:0}
+.porte-skate{left:6.9%;top:1.6%;width:81.6%;transform:translateZ(9cqw) rotate(.7deg)}
+.porte-skate img{display:block;width:100%;height:auto;filter:drop-shadow(0 .25cqw 0 #4d0d0b) drop-shadow(0 .3cqw 0 #2a0605) drop-shadow(1cqw 4cqw 2.4cqw #000c)}
+.porte-poignee{position:absolute;left:4.6%;top:51.5%;width:22%;height:auto;transform:translateZ(2.2cqw);filter:drop-shadow(.7cqw 1.2cqw .8cqw #000c)}
+.porte-sol{position:absolute;left:8%;right:-8%;bottom:-2.4cqw;height:5cqw;background:radial-gradient(50% 50% at 54% 50%,#1a0f03b0,transparent);z-index:-1}
+.porte-vitre.ouverte{--ouv:60deg}
+.porte-vitre.ouverte .porte-baie img{filter:brightness(1.12) saturate(1.05);scale:1}
+.porte-lampe{inset:0;opacity:0;transition:opacity .8s;background:radial-gradient(ellipse 34% 13% at var(--x,50%) var(--y,50%),transparent 45%,#050404d0 130%);pointer-events:none;transform:translateZ(10cqw)}
+.porte-vitre.loupe{-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 4%,#000 96%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent) intersect,linear-gradient(transparent,#000 4%,#000 96%,transparent);overflow:hidden;cursor:default}
+.porte-scene.vise .porte-lampe{opacity:.8}
+.porte-scene.vise .porte-encre{-webkit-mask:none;mask:none}
+.porte-ouvrir{min-height:48px;padding:10px 26px;margin-top:10px;border-radius:999px;border:1px solid #f0d79a;background:#120c06;color:var(--or-clair);font:inherit;font-size:17px;cursor:pointer}
+.porte-ouvrir:hover{background:#2a1d0d}
+@media (prefers-reduced-motion:reduce){.porte-battant,.porte-scene,.porte-baie img{transition:none!important}}
+.porte-texte{position:sticky;top:22vh}
+.porte-texte p{color:#f6efe1;font-size:18px;max-width:28em}
+.porte-texte .porte-consigne{margin:30px 0 12px;color:#f0e4cc;font-size:16px}
+.porte-cibles{display:flex;flex-wrap:wrap;gap:10px}
+.porte-cibles button{min-height:44px;padding:8px 18px;border-radius:999px;border:1px solid #f0d79a88;background:#120c06b3;color:var(--ivoire);font:inherit;font-size:16px;cursor:pointer;transition:background .3s,color .3s}
+.porte-cibles button:hover{border-color:var(--or)}
+.porte-cibles button[aria-pressed=true]{background:var(--or);color:#17120b;border-color:var(--or)}
+
+/* ---------- 8. Créations ---------- */
+.sec-tete{max-width:var(--large);margin:0 auto 40px;padding:0 var(--marge)}
+.sec-tete h2{font-size:clamp(38px,4.6vw,66px);margin-bottom:14px}
+.sec-tete p:not(.kicker){color:var(--gris);max-width:36em}
+.creations{padding:clamp(80px,10vw,130px) 0;}
+/* chaque paire repart dans sa boîte : le couvercle frappé du logo se soulève, la photo est dedans, sous le papier de soie */
+.boites{list-style:none;margin:0 auto;padding:40px var(--marge) 0;max-width:1240px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(64px,6.6vw,104px) clamp(30px,3.4vw,54px)}
+.boite{perspective:2000px;rotate:var(--biais,0deg)}
+.boite:nth-child(3n+1){--biais:-.9deg}.boite:nth-child(4n+2){--biais:.8deg}.boite:nth-child(5n){--biais:-.4deg}
+.boite button{position:relative;display:block;width:100%;aspect-ratio:1688/1233;padding:0;border:0;background:none;cursor:zoom-in;transform-style:preserve-3d;transition:translate .6s var(--ressort)}
+.boite button::before{content:"";position:absolute;inset:6% 1% -5%;background:#000;filter:blur(14px);opacity:.75}
+.boite button:hover{translate:0 -6px}
+/* le corps : carton, paire vue de dessus posée dans le papier, couvercle à charnière sur le côté */
+.boite-corps{position:absolute;inset:0;perspective:2600px}
+.boite-carton{position:absolute;inset:0;width:100%;height:100%;filter:brightness(1.3) drop-shadow(0 3px 3px #000c)}
+.boite-dessus{position:absolute;left:17%;top:21%;width:66%;height:59%;object-fit:contain;filter:drop-shadow(0 6px 5px #000b) drop-shadow(0 1px 1px #000)}
+.boite-couvercle{position:absolute;inset:-1.2% -2.2%;transform-style:preserve-3d;transform-origin:0 50%;transform:rotateY(-96deg);transition:transform 1s cubic-bezier(.45,.05,.2,1)}
+[data-cote=d] .boite-couvercle{transform-origin:100% 50%;transform:rotateY(96deg)}
+.boite-couvercle::before,.boite-couvercle::after{content:"";position:absolute;inset:0;backface-visibility:hidden;background:var(--couv,url(/moon-air/assets/cadres/couvercle.webp)) center/100% 100%;filter:drop-shadow(0 4px 6px #0009)}
+.boite-couvercle::after{transform:rotateY(180deg);background:linear-gradient(var(--teinte,#777),var(--teinte,#777)),url(/moon-air/assets/cadres/couvercle-dedans.webp) center/100% 100%;background-blend-mode:multiply}
+.boite.fermee .boite-couvercle{transform:rotateY(0)}
+/* la photo : rangée sous la paire, elle sort de la boîte au survol */
+.boite-photo{position:absolute;left:15.6%;top:19.7%;width:68.8%;height:62.4%;object-fit:cover;z-index:3;opacity:0;transform:translateZ(0) scale(.92);box-shadow:0 0 0 5px #efe6d6,0 24px 40px -10px #000;pointer-events:none;transition:opacity .5s,transform .9s var(--ressort)}
+.boite.montre .boite-photo{opacity:1;transform:translateZ(80px) scale(1.32)}
+.boite.fermee.entrouverte .boite-couvercle{transform:rotateY(-12deg);transition-duration:.35s}
+[data-cote=d].fermee.entrouverte .boite-couvercle{transform:rotateY(12deg)}
+.balles-3d{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:45}
+/* la balle de basket posée sur le couvercle fermé */
+.boite-balle{position:absolute;z-index:4;left:68%;top:56%;width:27%;aspect-ratio:1;margin:-13.5% 0 0 -13.5%;filter:drop-shadow(10px 16px 8px #000a);pointer-events:none}
+[data-cote=d] .boite-balle{left:32%}
+.boite:not(.a-balle) .boite-balle,.boite.balle-partie .boite-balle{display:none}
+@media (prefers-reduced-motion:reduce){.boite-balle{display:none}}
+.zoom{padding:0;border:0;background:transparent;max-width:min(92vw,1000px);max-height:92vh}
+.zoom::backdrop{background:#0d0b0aee}
+.zoom img{max-height:86vh;width:auto;margin:auto}
+.zoom button{display:block;margin:12px auto 0;background:none;border:1px solid var(--or);color:var(--or-clair);border-radius:999px;padding:10px 22px;cursor:pointer}
+
+/* ---------- 9. Communauté : la salle pleine, puis le mur des artistes (leur nom d'abord) ---------- */
+.communaute{padding:0 0 clamp(70px,9vw,120px)}
+.soldats{position:relative;display:grid;align-items:end;min-height:min(92svh,860px);background:linear-gradient(#090706 72%,#09070600)}
+.soldats>.scene{position:absolute;right:0;top:0;width:min(100%,58vw);height:100%;object-fit:cover;object-position:50% 100%;-webkit-mask:linear-gradient(90deg,transparent,#000 40%),linear-gradient(#000 74%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 40%) intersect,linear-gradient(#000 74%,transparent)}
+.suivi{position:absolute;left:0;top:0;z-index:2;display:flex;align-items:center;gap:4px;pointer-events:none;opacity:0;transition:opacity .6s;will-change:transform}
+.suivi.on{opacity:1}
+.suivi.droite{flex-direction:row-reverse}
+.suivi.droite .suivi-fleche{transform:scaleX(-1)}
+.suivi.droite .suivi-texte{text-align:left}
+.suivi-texte{display:grid;gap:3px;text-align:right;margin-top:14px;padding:10px 14px 11px;max-width:190px;background:linear-gradient(160deg,#120d09f2,#0a0806d9);border:1px solid #c9a45c66;box-shadow:inset 0 0 0 3px #0a0806,inset 0 0 0 4px #c9a45c26,0 10px 30px #000c}
+.suivi-texte strong{font:500 30px/1 var(--titre);color:var(--or-clair);letter-spacing:.02em}
+.suivi-texte span{font:400 10px/1.5 var(--capitale);letter-spacing:.14em;text-transform:uppercase;color:#efe5d2}
+.suivi-texte .suivi-stats{color:var(--or);font-size:9.5px;margin-top:3px;padding-top:5px;border-top:1px solid #c9a45c40}
+.suivi-fleche{width:80px;height:30px;flex:none;overflow:visible}
+.suivi-fleche path{fill:none;stroke:var(--or-clair);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px #000);stroke-dasharray:160;stroke-dashoffset:160;transition:stroke-dashoffset 1s .2s cubic-bezier(.2,.7,.2,1)}
+.suivi.on .suivi-fleche path{stroke-dashoffset:0}
+.soldats-texte{position:relative;z-index:1;width:100%;max-width:var(--large);margin:auto auto 0;padding:120px var(--marge) clamp(50px,8vh,90px)}
+.soldats h2{font-size:clamp(44px,7vw,104px);line-height:.98;margin-bottom:24px;font-variant-numeric:lining-nums}
+.soldats h2 em{display:block}
+.soldats-texte p:not(.kicker){max-width:27em;font-size:19px;color:#e6ddce}
+.soldats-texte .soldats-legende{font:italic 400 19px var(--titre);color:var(--or-clair);margin:22px 0 0}
+.artistes-titre{max-width:1440px;margin:clamp(40px,6vw,80px) auto 26px;padding:0 var(--marge);font-size:clamp(34px,4.2vw,58px)}
+.artistes{list-style:none;margin:0 auto;padding:0 var(--marge);max-width:1440px;display:grid;grid-template-columns:repeat(60,minmax(0,1fr));gap:14px 0}
+.art{padding:0 7px}.art-g{grid-column:span 20}.art-m{grid-column:span 15}.art-p{grid-column:span 12}
+.art a{position:relative;display:block;aspect-ratio:4/5;overflow:hidden;border-radius:4px;color:var(--ivoire);text-decoration:none;background:#15110d;container-type:inline-size}
+.art a>img:first-child{width:100%;height:100%;object-fit:cover;filter:grayscale(1) sepia(.16) contrast(1.06);transition:filter .7s,transform 1.2s var(--ressort)}
+.art a:hover>img:first-child,.art a:focus-visible>img:first-child{filter:none;transform:scale(1.03)}
+.art a::after{content:"";position:absolute;inset:56% 0 0;background:linear-gradient(transparent,#0b0908c4 48%,#0b0908f2);pointer-events:none}
+.art-texte{position:absolute;z-index:1;left:6cqw;right:6cqw;bottom:5.5cqw}
+.art-texte strong{display:block;font:500 clamp(25px,12cqw,54px)/.98 var(--titre);color:var(--or-clair);text-wrap:balance}
+.art-texte strong span{font-style:italic;font-weight:300}
+.art-mot{display:block;margin-top:8px;font-size:16px;line-height:1.4;color:#e9e0d1}
+.art-signature{position:absolute;z-index:1;right:4cqw;top:47%;width:44cqw;height:auto;filter:drop-shadow(0 0 5px #000) drop-shadow(0 1px 2px #000)}
+.artistes-aussi{text-shadow:0 0 6px #000,0 0 3px #000;max-width:1440px;margin:26px auto 0;padding:0 var(--marge);color:var(--gris)}
+.artistes-aussi strong{font-weight:500;color:var(--ivoire)}
+/* Vidéo au survol ou au premier toucher ; sous-titres en Cormorant quand la personne parle */
+.art{position:relative}
+.art a.actif>img:first-child{filter:none;transform:scale(1.03)}
+.art-ecran{position:absolute;left:0;top:0;width:100%;aspect-ratio:4/5;overflow:hidden;border-radius:4px;opacity:0;transition:opacity .6s;pointer-events:none}
+.art a.joue .art-ecran{opacity:1}
+.art-ecran video{display:block;width:100%;height:100%;object-fit:cover}
+.art-st{position:absolute;left:7%;right:7%;bottom:37%;text-align:center;font:italic 500 clamp(15px,7cqw,30px)/1.16 var(--titre);color:#f8f1e3;text-shadow:0 0 12px #000,0 1px 3px #000,0 0 2px #000;text-wrap:balance;opacity:0;translate:0 6px;transition:opacity .25s,translate .25s}
+.art-st.on{opacity:1;translate:0 0}
+.art a[data-video]::before{content:"Vidéo";position:absolute;z-index:2;top:12px;left:12px;padding:6px 10px 6px 22px;border:1px solid #c9a45c80;border-radius:20px;background:#0b0908b3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 10'%3E%3Cpath d='M0 0l8 5-8 5z' fill='%23e3c98a'/%3E%3C/svg%3E") 10px 50%/7px no-repeat;font:600 10px/1 var(--texte);letter-spacing:.16em;text-transform:uppercase;color:var(--or-clair);transition:opacity .4s}
+.art a[data-video].joue::before{opacity:0}
+.art-son{position:absolute;z-index:3;top:12px;right:19px;width:38px;height:38px;padding:0;border-radius:50%;border:1px solid #c9a45c99;background:#0b0908bf;color:var(--or-clair);display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity .3s}
+.art:hover .art-son,.art:has(a.actif) .art-son,.art-son:focus-visible{opacity:1}
+.art-son svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.art-son .ondes{display:none}.art-son[aria-pressed=true] .ondes{display:inline}.art-son[aria-pressed=true] .barre{display:none}
+
+/* ---------- 10. Contact ---------- */
+.contact{max-width:var(--large);margin:auto;padding:clamp(80px,10vw,130px) var(--marge)}
+.contact-tete{max-width:44em;margin-bottom:40px}
+.contact h2{font-size:clamp(40px,5vw,72px);margin-bottom:18px}
+.contact-tete p{color:#d9cfbf;font-size:18px}
+.canaux{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:14px}
+.canal{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;min-height:150px;padding:24px;border-radius:6px;text-decoration:none;border:1px solid #c9a45c55;background:#16120f url(/moon-air/assets/matieres/cuir-noir-scan.webp) center/520px;box-shadow:0 18px 34px -18px #000;transition:transform .4s var(--ressort),border-color .3s,background .3s}
+.canal:hover{transform:translateY(-3px);border-color:var(--or)}
+.canal-nom{font:400 clamp(28px,3vw,40px)/1 var(--titre)}
+.canal-detail{font-size:14.5px;color:var(--gris)}
+.canal-ig{background:linear-gradient(160deg,#3a2a15b0,#16120f66),url(/moon-air/assets/matieres/cuir-noir-scan.webp) center/520px;border-color:var(--or)}
+.canal-ig .canal-nom{color:var(--or-clair)}
+.canal-badge{position:absolute;top:18px;right:18px;font:400 11px var(--capitale);letter-spacing:.12em;text-transform:uppercase;color:#17120b;background:var(--or);padding:5px 10px;border-radius:99px}
+.relais{margin-top:clamp(50px,7vw,90px);padding:clamp(28px,4vw,50px);border-radius:6px;background:#100d0b url(/moon-air/assets/matieres/cuir-noir-scan.webp) center/520px;border:1px solid #c9a45c55;position:relative}
+.relais::after{content:"";position:absolute;inset:10px;border:1.5px dashed #c9a45c55;border-radius:3px;pointer-events:none}
+.relais h3{font-size:clamp(28px,3.2vw,44px);margin-bottom:10px}
+.relais-intro{color:var(--gris)}
+.relais-etapes{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:20px;counter-reset:e}
+.relais-etapes li{position:relative;padding-top:52px;color:#d9cfbf;font-size:15px;line-height:1.5}
+.relais-etapes li::before{counter-increment:e;content:counter(e);position:absolute;top:0;left:0;width:40px;height:40px;border-radius:50%;border:1px solid var(--or);display:grid;place-items:center;font:400 20px var(--titre);color:var(--or-clair)}
+.relais-etapes strong{display:block;font:500 20px var(--titre);color:var(--ivoire);margin-bottom:4px}
+.infos{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:clamp(50px,7vw,90px);padding-top:40px;border-top:1px solid var(--ligne)}
+.info-bloc h3{font:400 13px var(--capitale);letter-spacing:.14em;text-transform:uppercase;color:var(--or);margin-bottom:12px}
+.info-bloc p{color:#d9cfbf}
+
+/* ---------- Pied ---------- */
+.pied{text-align:center;padding:clamp(40px,6vw,80px) var(--marge) 50px}
+/* le logo marqué au feu : la vidéo se fond dans le cuir de la page, et finit sur la vraie marque */
+.pied-marque{position:relative;width:min(100vw,1180px);left:50%;translate:-50% 0;aspect-ratio:16/9;margin:clamp(-60px,-3vw,-20px) 0 clamp(-70px,-4vw,-30px);-webkit-mask:radial-gradient(closest-side,#000 62%,#0000 98%);mask:radial-gradient(closest-side,#000 62%,#0000 98%);pointer-events:none}
+.pied-marque :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:contrast(1.1) brightness(.88) saturate(.9) hue-rotate(-7deg)}
+.pied-marque video{opacity:0;transition:opacity .9s}.pied-marque.brule video{opacity:1;transition:none}
+.pied-slogan{font:italic 300 clamp(26px,3vw,40px) var(--titre);color:var(--or-clair);margin-bottom:18px}
+.pied-liens{font-size:15px}
+.pied-liens a{color:var(--ivoire);text-underline-offset:4px}
+
+/* ---------- Matières et passages ----------
+   La page traverse la boutique : seuil en laiton, plafond de satin, comptoir capitonné, établi en cuir camel, nuit, canapé de velours,
+   mur à l'enduit, cuir noir, rideau, cuir club, logo frappé. Deux sortes de passages :
+   - matières parentes : elles se fondent (--fondu), chacune déborde sous la suivante ;
+   - matières étrangères : un bord travaillé (.joint) avec son ombre, son passepoil et sa couture, cousue au défilement. */
+:root{--fondu:clamp(70px,9vw,130px);--bord:clamp(44px,8vw,116px)}
+main>section:not(.hero),.proofs,.pied{position:relative;isolation:isolate}
+:is(.proofs,.soin,.tarifs,.histoire-paire,.eclipse,.recit,.lieu,.cabine,.creations,.communaute,.contact,.pied)::before{content:"";position:absolute;z-index:-1;top:0;bottom:calc(-1*var(--fondu));left:50%;width:100vw;margin-left:-50vw;pointer-events:none}
+:is(.tarifs,.recit)::before{top:calc(-1*var(--fondu));-webkit-mask:linear-gradient(transparent,#0003 25%,#000c 75%,#000) top/100% calc(var(--fondu)*2) no-repeat,linear-gradient(#000,#000) 0 calc(var(--fondu)*2 - 1px)/100% 100% no-repeat;mask:linear-gradient(transparent,#0003 25%,#000c 75%,#000) top/100% calc(var(--fondu)*2) no-repeat,linear-gradient(#000,#000) 0 calc(var(--fondu)*2 - 1px)/100% 100% no-repeat}
+:is(.histoire-paire,.eclipse)::before{top:calc(-1*var(--bord));-webkit-mask:var(--courbe) top/100% var(--bord) no-repeat,linear-gradient(#000,#000) 0 calc(var(--bord) - 1px)/100% 100% no-repeat;mask:var(--courbe) top/100% var(--bord) no-repeat,linear-gradient(#000,#000) 0 calc(var(--bord) - 1px)/100% 100% no-repeat}
+
+.proofs{z-index:1}
+.proofs strong{font-variant-numeric:lining-nums}
+.proofs::before{bottom:0;background:linear-gradient(#fff5,#fff0 3px),linear-gradient(#0000 calc(100% - 4px),#3a2508aa),linear-gradient(100deg,#0000 20%,#fff3d09c 38%,#fff3d01f 46%,#5b3c1266 58%,#fff3d066 74%,#0000 88%) calc(var(--c,.5)*100%) 0/220% 100%,url(/moon-air/assets/matieres/laiton-brosse.webp) center/1100px;box-shadow:0 14px 40px 4px #000d}
+.soin::before{background:linear-gradient(90deg,#080706d9,#08070666 45%,#0807061a),url(/moon-air/assets/matieres/satin-noir.webp) center/cover,#0a0807}
+.tarifs::before{background:radial-gradient(ellipse 70% 60% at 50% 50%,#0d0b0a1a,#0d0b0ab3 85%),url(/moon-air/assets/matieres/capitonne-noir.jpg) center/600px auto,#0b0908}
+.histoire-paire::before{--courbe:url(/moon-air/assets/joints/patte.svg);background:radial-gradient(ellipse 75% 70% at 60% 45%,#fff0,#3a1d0830),url(/moon-air/assets/matieres/cuir-camel.webp) center/1000px,#a87b50}
+.eclipse::before{--courbe:url(/moon-air/assets/joints/lune.svg);background:url(/moon-air/assets/matieres/poussiere-or.webp) 50% calc(var(--c,0)*-160px)/1000px,url(/moon-air/assets/matieres/poussiere-or.webp) 300px calc(var(--c,0)*-420px)/620px,radial-gradient(ellipse 60% 40% at 50% 50%,#1b1510,#0a0808)}
+.recit::before{background:radial-gradient(ellipse 80% 70% at 62% 40%,#0a0c1400,#07080dcc),url(/moon-air/assets/matieres/velours-nuit.webp) center/760px,#12162a}
+.lieu::before{background:linear-gradient(#0d0b0a00 70%,#0d0b0ab8),url(/moon-air/assets/matieres/enduit-tabac.webp) center/1200px,#39241a}
+.cabine::before{background:radial-gradient(ellipse 46% 60% at 32% 46%,#ffdf9a26,#0000 70%),linear-gradient(90deg,#0d080399,#0d080326 24% 44%,#0d0803c4 74%),url(/moon-air/assets/matieres/feuille-or.webp) center/cover,#6b4d1e}
+.creations::before{background:radial-gradient(ellipse 80% 60% at 50% 30%,#fff0,#0007),url(/moon-air/assets/matieres/cuir-noir-scan.webp) center/760px,#191613}
+.communaute::before{background:linear-gradient(#0000 70%,#0006),url(/moon-air/assets/matieres/rideau-noir.webp) center/max(100vw,1300px) 100%,#0b0a09}
+.contact::before{background:linear-gradient(#0000 60%,#0d0b0a99),url(/moon-air/assets/matieres/cuir-club.webp) center/1100px,#34211a}
+.pied::before{--s:calc(var(--fondu)*2.4);top:calc(-1*var(--fondu));bottom:0;-webkit-mask:url(/moon-air/assets/matieres/teinture.webp) 0 calc(var(--s)*(.5 - .5*var(--c,1)))/max(100%,1100px) calc(var(--s)*(.5 + .5*var(--c,1))) no-repeat,linear-gradient(#000,#000) 0 calc(var(--s) - 1px)/100% 100% no-repeat;mask:url(/moon-air/assets/matieres/teinture.webp) 0 calc(var(--s)*(.5 - .5*var(--c,1)))/max(100%,1100px) calc(var(--s)*(.5 + .5*var(--c,1))) no-repeat,linear-gradient(#000,#000) 0 calc(var(--s) - 1px)/100% 100% no-repeat;background:radial-gradient(ellipse 60% 70% at 50% 35%,#c9a45c17,#0006),url(/moon-air/assets/matieres/cuir-noir-scan.webp) center/760px,#191613}
+
+.joint{position:absolute;z-index:-1;left:50%;width:100vw;margin-left:-50vw;top:calc(-1*var(--bord));height:var(--bord);pointer-events:none}
+.joint svg{position:absolute;inset:0;width:100%;height:100%;max-width:none;overflow:visible}
+.joint path{fill:none;vector-effect:non-scaling-stroke}
+.joint-ombre{filter:blur(13px);z-index:-1}.joint-ombre path{stroke:#000;stroke-width:34;opacity:.85}
+.joint-bord path{stroke-width:3}
+.joint-fil{translate:0 16px;clip-path:inset(-60px calc(100% - var(--c,1)*100%) -60px 0)}
+.joint-fil path{stroke-width:2.5;stroke-dasharray:11 7;stroke-linecap:round}
+/* la matière du dessus porte son ombre sur celle d'avant : l'ombre passe sous son fond, le bord et le fil par-dessus */
+:is(.joint-patte,.joint-lune){z-index:auto}
+:is(.joint-patte,.joint-lune) .joint-ombre{z-index:-2}
+.joint-patte .joint-bord path{stroke:#eccb9c}.joint-patte .joint-fil path{stroke:#f3e2c4;filter:drop-shadow(0 2px 1px #3a1d08)}
+.joint-lune .joint-ombre path{stroke:#1a0d04;stroke-width:54;opacity:.7}.joint-lune .joint-ombre{filter:blur(26px)}
+.joint-lune .joint-bord path{stroke:var(--or-clair);stroke-width:2;filter:drop-shadow(0 0 7px #e3c98a)}.joint-lune .joint-fil{display:none}
+
+/* Passages dessinés (js/passages.mjs). Sans JavaScript, les matières se touchent simplement. */
+.passage{position:absolute;z-index:-1;left:50%;width:100vw;max-width:none;margin-left:-50vw;pointer-events:none}
+.passage-franges{top:-20px;height:clamp(96px,11vw,150px)}
+.passage-feuilles{top:calc(-1*clamp(170px,22vw,320px));height:clamp(260px,32vw,470px);-webkit-mask:linear-gradient(#000 72%,transparent);mask:linear-gradient(#000 72%,transparent)}
+.passage-zip{top:-190px;height:320px;-webkit-mask:linear-gradient(#000 80%,transparent);mask:linear-gradient(#000 80%,transparent)}
+.passage-lacets{top:-150px;height:290px;-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent)}
+.lieu{padding-top:clamp(150px,17vw,230px)}.lieu{padding-bottom:clamp(200px,25vw,370px)}.creations{padding-top:clamp(150px,14vw,200px)}.communaute{padding-bottom:clamp(190px,17vw,250px)}.contact{padding-top:clamp(160px,15vw,210px);padding-bottom:calc(var(--fondu)*1.5)}.pied{padding-top:calc(var(--fondu)*1.1)}
+/* nuit → velours : la pleine lune éclaire le velours */
+.recit::after{content:"";position:absolute;z-index:-1;left:50%;top:-170px;width:min(1400px,170vw);height:900px;translate:-50% 0;background:radial-gradient(ellipse 34% 100% at 50% 0,#e3c98a3d,#e3c98a14 45%,#e3c98a00 100%);-webkit-mask:linear-gradient(transparent,#000 22%);mask:linear-gradient(transparent,#000 22%);mix-blend-mode:screen;pointer-events:none}
+
+/* Cuir clair : écrits en noir (Mounir, 14:20) */
+.histoire-paire{color:#1b1008;padding-bottom:calc(clamp(80px,11vw,140px) + var(--bord)*.7)}
+.histoire-paire :is(.kicker,.signe,h2 em){color:#2f1404!important}
+.stan-copy p,.stan-photo figcaption{color:#1b1008;font-weight:400}
+.stan-photo figcaption{margin-top:30px;font-size:14px}
+.stan-zoom{box-shadow:0 0 0 1px #3a1d08,0 12px 20px -8px #2a1204}
+
+@media (max-width:860px){.tarifs::before{background-size:auto,380px auto,auto}.recit::before,.creations::before,.pied::before{background-size:auto,560px}.histoire-paire::before{background-size:auto,760px}}
+
+/* Les rideaux de l'entrée s'ouvrent sur la salle */
+.rideaux{position:absolute;z-index:3;top:-14px;bottom:0;left:50%;width:100vw;margin-left:-50vw;pointer-events:none;overflow:clip;-webkit-mask:linear-gradient(#000 82%,transparent);mask:linear-gradient(#000 82%,transparent)}
+.rideaux i{position:absolute;top:8px;bottom:0;left:0;width:50.5%;background:url(/moon-air/assets/matieres/rideau-noir.webp) left/200% 100%;transform-origin:0 0;transform:scaleX(calc(1 - .9*var(--c,1)));box-shadow:10px 0 40px #000}
+.rideaux i:nth-child(2){left:auto;right:0;background-position:right;transform-origin:100% 0}
+.rideaux b{position:absolute;inset:0 0 auto;height:9px;background:linear-gradient(#f1dba6,#a97f3c 45%,#4f3512);box-shadow:0 6px 14px #000}
+
+/* ---------- Apparitions (une seule chorégraphie, sobre) ---------- */
+.js [data-rise]{opacity:0;translate:0 26px;transition:opacity 1s ease,translate 1.1s var(--ressort)}
+.js [data-rise].in{opacity:1;translate:0 0}
+.reduced [data-rise]{opacity:1!important;translate:none!important}
+
+/* ---------- Tablette / téléphone ---------- */
+@media (max-width:1080px){
+ .top-nav{display:none}
+ .top-menu{display:inline-flex;margin-left:auto;align-items:center;min-height:46px;padding:0 18px;border-radius:999px;border:1px solid #c9a45c66;background:#0d0b0aaa;cursor:pointer}
+ .top-cta{display:none}
+}
+@media (max-width:860px){
+ body{font-size:16px}
+ .top-logo{width:96px;height:74px}
+ .hero{display:block;min-height:0;padding:0 0 40px;background:var(--nuit)}
+ .hero-film{position:relative;inset:auto;aspect-ratio:3/4;max-height:54svh;width:100%}
+ .hero-film::before{background:linear-gradient(180deg,#080706a6,transparent 22%,transparent 62%,var(--nuit))}
+ .hero-film::after{display:none}
+ .hero-copy{width:auto;margin-top:-34px;padding:0 var(--marge)}
+ .hero-copy .kicker{margin-bottom:10px}
+ .hero .hero-list{margin:14px 0 10px}
+ .hero-actions{margin-top:18px}
+ .replay{top:calc(min(54svh,133.33vw) - 92px);right:calc(var(--marge) - 6px);bottom:auto;text-shadow:0 1px 6px #000}
+ .proofs{grid-template-columns:1fr 1fr}
+ .soin,.histoire-paire,.recit,.porte{grid-template-columns:1fr}
+ .soin-stage{max-width:520px;width:100%;margin:auto}
+ .eclate-legende{right:0;left:0;top:calc(100% + 72px);translate:none;display:grid;grid-template-columns:1fr 1fr;gap:0 14px;font-size:11.5px;letter-spacing:.06em;line-height:1.9}
+ .soin-stage:has(.eclate-legende:not([hidden])){margin-bottom:230px}
+ .tarif{grid-template-columns:minmax(0,1fr) 112px;gap:12px}
+ .tarif-ligne{flex-direction:column;gap:4px}
+ .lieu-grid{grid-template-columns:1fr 1fr;gap:56px 22px}
+ .lieu-grid figure{grid-column:auto}
+ .lieu-grid :is(.lieu-a,.lieu-b,.lieu-e){grid-column:1/-1}
+ .cadre figcaption{font-size:12.5px}
+ .cadre-arche figcaption{white-space:normal;max-width:94%;text-align:center;text-wrap:balance}
+ /* liens de texte : assez hauts pour le doigt, sans déplacer la mise en page */
+ :is(.hero-proof,.infos,.pied) a{display:inline-block;padding-block:12px;margin-block:-12px}
+ .lieu-e{width:84%}
+ .lieu-c,.lieu-d{grid-column:1/-1!important;width:76%}.lieu-d{justify-self:end}.lieu-f{grid-column:1/-1!important;width:84%;justify-self:center}
+ .canaux{grid-template-columns:1fr}
+ .canal{min-height:110px}
+ .relais-etapes{grid-template-columns:1fr 1fr}
+ .infos{grid-template-columns:1fr;gap:24px}
+ .porte-texte{position:static;order:-1}
+ .soldats{min-height:0}
+ .soldats>.scene{position:relative;width:100%;height:auto;aspect-ratio:1060/1180;grid-area:1/1;align-self:start;-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
+ .suivi-texte{max-width:150px;padding:7px 9px 8px;margin-top:8px}
+ .suivi-texte strong{font-size:21px}
+ .suivi-texte span{font-size:9.5px;letter-spacing:.06em}
+ .suivi-texte .suivi-stats{font-size:9.5px}
+ .suivi-fleche{width:46px;height:20px}
+ .soldats-texte{grid-row:2;padding:0 var(--marge) 10px;margin-top:-70px}
+ .art{padding:0 5px}.artistes{gap:10px 0;padding:0 calc(var(--marge) - 5px)}
+ .art-g{grid-column:1/-1}.art-g:nth-child(2),.art-g:nth-child(3),.art-m,.art-p{grid-column:span 30}
+ /* petites cartes : le nom passe sous la photo, jamais sur le visage */
+ .art:not(:first-child) a{aspect-ratio:auto;overflow:visible;background:none}
+ .art:not(:first-child) a>img:first-child{height:auto;aspect-ratio:4/5;border-radius:4px}
+ .art:not(:first-child) a::after{display:none}
+ .art:not(:first-child) .art-texte{position:static;display:block;padding:12px 2px 14px}
+ .art:not(:first-child) .art-texte strong{font-size:25px}
+ .art-mot{font-size:15px;line-height:1.35;margin-top:5px}
+ .art:not(:first-child) .art-st{bottom:6%}
+ .art-son{right:13px;top:10px;width:34px;height:34px;opacity:1}
+ .art a[data-video]::before{top:10px;left:10px;padding:5px 8px 5px 19px;background-position:8px 50%;font-size:9px}
+ .art-p:last-child{grid-column:16/span 30}
+ .recit-press{max-width:420px}
+ .pied-marque{aspect-ratio:1/1}
+ .boites{grid-template-columns:1fr 1fr;gap:40px 26px;padding-top:24px}
+ .boite:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 13px)}
+ /* au téléphone les boîtes se tiennent debout, face à face : charnière côté bord de l'écran, le couvercle s'ouvre sur le côté */
+ .boite button{aspect-ratio:1233/1688}
+ .boite-corps{inset:auto;left:50%;top:50%;width:136.9%;height:73.05%;translate:-50% -50%;rotate:90deg}
+ .boite-couvercle::before{background-image:var(--couv-v,url(/moon-air/assets/cadres/couvercle.webp))}
+ .boite .boite-couvercle{transform-origin:50% 100%;transform:rotateX(-96deg)}
+ [data-cote-tel=d] .boite-couvercle{transform-origin:50% 0;transform:rotateX(96deg)}
+ .boite-couvercle::after{transform:rotateX(180deg)}
+ .boite[data-cote-tel=g] .boite-balle{left:68%}.boite[data-cote-tel=d] .boite-balle{left:32%}
+ .boite.fermee .boite-couvercle{transform:rotateX(0)}
+ .boite.fermee.entrouverte .boite-couvercle{transform:rotateX(-12deg)}
+ [data-cote-tel=d].fermee.entrouverte .boite-couvercle{transform:rotateX(12deg)}
+ .boite.montre .boite-photo{transform:translateZ(40px) scale(1.04)}
+ .boite-photo{left:7%;top:7%;width:86%;height:86%}
+ .boite-balle{width:40%;margin:-20% 0 0 -20%;top:62%}
+}
+@media (max-width:420px){
+ .hero h1{font-size:38px}
+ .btn{width:100%;justify-content:center}
+ .relais-etapes{grid-template-columns:1fr}
+}
+@media (max-width:350px){.btn{font-size:14px;padding-inline:14px;white-space:nowrap}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* ---------- Page mentions légales ---------- */
+.page-texte{background:var(--nuit)}
+.mentions{max-width:760px;margin:auto;padding:clamp(48px,8vw,96px) var(--marge)}
+.mentions h1{font-size:clamp(40px,6vw,64px);margin:24px 0 32px}
+.mentions h2{font:500 22px var(--titre);color:var(--or-clair);margin:36px 0 10px}
+.mentions p{color:#d9cfbf}
+/* pliable ouvert et téléphone couché : trois boîtes par ligne, pour qu'une boîte tienne dans l'écran */
+@media (min-width:600px) and (max-width:860px){
+ .boites{grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 34px}
+ .boite:last-child:nth-child(odd){grid-column:auto;justify-self:stretch;width:auto}
+}
+/* téléphone couché : le menu entier sur deux colonnes */
+@media (max-height:480px) and (orientation:landscape){
+ #menu-mobile.menu-mobile:not([hidden]){display:grid;grid-template-columns:1fr 1fr;align-content:center;justify-content:start;gap:4px 32px;padding-top:84px;padding-bottom:16px;overflow:auto}
+ #menu-mobile a{font-size:26px}
+}
+/* grand téléphone couché, petite tablette */
+@media (min-width:861px) and (max-width:1080px){
+ .cadre-arche figcaption{white-space:normal;max-width:94%;text-align:center;text-wrap:balance}
+ .art-p:not(:first-child) a{aspect-ratio:auto;overflow:visible;background:none}
+ .art-p:not(:first-child) a>img:first-child{height:auto;aspect-ratio:4/5;border-radius:4px}
+ .art-p:not(:first-child) a::after{display:none}
+ .art-p:not(:first-child) .art-texte{position:static;display:block;padding:10px 2px 12px}
+ .art-p:not(:first-child) .art-texte strong{font-size:21px}
+ :is(.hero-proof,.infos,.pied) a{display:inline-block;padding-block:12px;margin-block:-12px}
+}
+@media (max-width:860px) and (max-height:480px) and (orientation:landscape){.boites{max-width:640px}}
